@@ -1,6 +1,8 @@
 cmake_minimum_required(VERSION 3.8)
 project(so101_hardware)
 
+add_subdirectory(third_party/SCServo_Linux)
+
 if(CMAKE_COMPILER_IS_GNUCXX OR CMAKE_CXX_COMPILER_ID MATCHES "Clang")
   add_compile_options(-Wall -Wextra -Wpedantic)
 endif()
@@ -10,6 +12,20 @@ find_package(ament_cmake REQUIRED)
 # uncomment the following section in order to fill in
 # further dependencies manually.
 # find_package(<dependency> REQUIRED)
+
+add_executable(read_positions src/read.cpp)
+target_link_libraries(read_positions PRIVATE SCServo)
+
+add_executable(write_positions src/write.cpp)
+target_link_libraries(write_positions PRIVATE SCServo)
+
+install(TARGETS read_positions
+  DESTINATION lib/${PROJECT_NAME}     # lets `ros2 run so101_hardware read_positions` find it
+)
+
+install(TARGETS write_positions
+  DESTINATION lib/${PROJECT_NAME}     # lets `ros2 run so101_hardware write_positions` find it
+)
 
 if(BUILD_TESTING)
   find_package(ament_lint_auto REQUIRED)
