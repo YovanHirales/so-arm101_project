@@ -1,6 +1,8 @@
 cmake_minimum_required(VERSION 3.8)
 project(so101_hardware)
 
+# Build the vendored Feetech SDK (defines the static library target "SCServo").
+# Added before the warning flags below so its code isn't compiled with them.
 add_subdirectory(third_party/SCServo_Linux)
 
 if(CMAKE_COMPILER_IS_GNUCXX OR CMAKE_CXX_COMPILER_ID MATCHES "Clang")
@@ -9,22 +11,58 @@ endif()
 
 # find dependencies
 find_package(ament_cmake REQUIRED)
-# uncomment the following section in order to fill in
-# further dependencies manually.
-# find_package(<dependency> REQUIRED)
+find_package(hardware_interface REQUIRED)
+find_package(pluginlib REQUIRED)
+find_package(rclcpp REQUIRED)
+find_package(rclcpp_lifecycle REQUIRED)
 
-add_executable(read_positions src/read.cpp)
-target_link_libraries(read_positions PRIVATE SCServo)
+# ---------------------------------------------------------------------------
+# The ros2_control plugin: a SHARED library (.so) that ros2_control_node loads at runtime
+# ---------------------------------------------------------------------------
+add_library(so101_hardware SHARED src/hardware.cpp)
+target_compile_features(so101_hardware PUBLIC cxx_std_17)
 
-add_executable(write_positions src/write.cpp)
-target_link_libraries(write_positions PRIVATE SCServo)
-
-install(TARGETS read_positions
-  DESTINATION lib/${PROJECT_NAME}     # lets `ros2 run so101_hardware read_positions` find it
+# Where to find "so101_hardware/hardware.hpp": the source folder while building,
+# the installed folder afterwards.
+target_include_directories(so101_hardware PUBLIC
+  $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+  $<INSTALL_INTERFACE:include/${PROJECT_NAME}>
 )
 
-install(TARGETS write_positions
-  DESTINATION lib/${PROJECT_NAME}     # lets `ros2 run so101_hardware write_positions` find it
+target_link_libraries(so101_hardware PUBLIC
+  hardware_interface::hardware_interface
+  pluginlib::pluginlib
+  rclcpp::rclcpp
+  rclcpp_lifecycle::rclcpp_lifecycle
+  SCServo   # the header includes scservo/SCServo.h, so the SDK is part of the plugin
+)
+
+# Register this package's plugins (described in so101_hardware.xml) with pluginlib,
+# under the hardware_interface base package, so ros2_control can find them by name.
+pluginlib_export_plugin_description_file(hardware_interface so101_hardware.xml)
+
+# ---------------------------------------------------------------------------
+# Standalone serial test programs (no ROS)
+# ---------------------------------------------------------------------------
+add_executable(read_positions src/test_sdk_read.cpp)
+target_link_libraries(read_positions PRIVATE SCServo)
+
+add_executable(write_positions src/test_sdk_write.cpp)
+target_link_libraries(write_positions PRIVATE SCServo)
+
+# ---------------------------------------------------------------------------
+# Install
+# ---------------------------------------------------------------------------
+install(TARGETS so101_hardware
+  ARCHIVE DESTINATION lib
+  LIBRARY DESTINATION lib
+  RUNTIME DESTINATION bin
+)
+install(DIRECTORY include/ DESTINATION include/${PROJECT_NAME})
+
+# lets `ros2 run so101_hardware read_positions` / `write_positions` find them
+install(TARGETS read_positions write_positions
+  DESTINATION lib/${PROJECT_NAME}
 )
 
 if(BUILD_TESTING)

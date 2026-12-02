@@ -44,4 +44,9 @@ Problems
 
 1. I ran into an issue with the ros2_control block. I defined it in a separate file but forgot to import into the main .xacro file. I fixed this by simply adding <xacro:include file=''> tag at the bottom of the main .urdf.xacro file.
 
-2.
+11/24/26
+For step 4 of the milestone, the goal is the write the hardware plugin to replace the current mock hardware for the controller manager. I am writing it in C++ to practice my C skills. I wrote some simple scripts using the sdk to read the servo positions just like the test script in python. I also wrote a simple write script to first center the robot and then when i exit the program, the robot returns to a safe position and turns torque off.
+
+Problems
+
+1. The main issue i ran into invloved the torque and returning to safe postion when exiting the program. The first problem was that the torque was enabled after exiting the program, not allowing me to manually move the robot back to any position. Then I learned how to disable torque using a simple method included in the sdk and added it to the eend of the program. The next issue was that after exiting, the robot was in the center position, and when the torque was turned off, it would just drop in place because it was extended out. To solve this I needed to move the robot back to safe postion. I recorded the servo positions while it was in a safe postion to get my baseline of safe position. Then before disabling the torque, I added a write to robot to move to safe position. The problem with this was that the write function would send the packet to the servos and return before the robot finished moving. As a result, the robot would just start to move to its safe position and then would drop from torque being disabled and the program exiting. To solve this last problem I used an included method to read whether each servo was still moving. I then added a loop to continue running until each servo finished moving.

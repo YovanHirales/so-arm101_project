@@ -5,7 +5,7 @@
 #include <iomanip>
 #include <limits>
 #include <memory>
-#include <sstream>
+#include <sstream> 
 #include <string>
 #include <vector>
 
@@ -14,7 +14,10 @@
 
 namespace so101_hardware
 {
-hardware_interface::CallbackReturn SO101Hardware::on_init(
+  // ON_INIT FUNCTION
+  // Checks if the hardware is configured correctly. 
+  // Checks if the joint has the correct number of command and state interfaces.
+  hardware_interface::CallbackReturn SO101Hardware::on_init(
   const hardware_interface::HardwareComponentInterfaceParams & params)
 {
   if (
@@ -24,16 +27,9 @@ hardware_interface::CallbackReturn SO101Hardware::on_init(
     return hardware_interface::CallbackReturn::ERROR;
   }
 
-  // BEGIN: This part here is for exemplary purposes - Please do not copy to your production code
-  hw_start_sec_ = stod(info_.hardware_parameters["example_param_hw_start_duration_sec"]);
-  hw_stop_sec_ = stod(info_.hardware_parameters["example_param_hw_stop_duration_sec"]);
-  hw_slowdown_ = stod(info_.hardware_parameters["example_param_hw_slowdown"]);
-  RCLCPP_INFO(get_logger(), "Robot hardware_component update_rate is %dHz", info_.rw_rate);
-  // END: This part here is for exemplary purposes - Please do not copy to your production code
-
   for (const hardware_interface::ComponentInfo & joint : info_.joints)
   {
-    // RRBotSystemPositionOnly has exactly one state and command interface on each joint
+    // SO101Hardware has exactly one state and command interface on each joint
     if (joint.command_interfaces.size() != 1)
     {
       RCLCPP_FATAL(
@@ -71,18 +67,12 @@ hardware_interface::CallbackReturn SO101Hardware::on_init(
   return hardware_interface::CallbackReturn::SUCCESS;
 }
 
-hardware_interface::CallbackReturn RRBotSystemPositionOnlyHardware::on_configure(
+
+
+// TODO: Implement the on_configure function
+hardware_interface::CallbackReturn SO101Hardware::on_configure(
   const rclcpp_lifecycle::State & /*previous_state*/)
 {
-  // BEGIN: This part here is for exemplary purposes - Please do not copy to your production code
-  RCLCPP_INFO(get_logger(), "Configuring ...please wait...");
-
-  for (int i = 0; i < hw_start_sec_; i++)
-  {
-    rclcpp::sleep_for(std::chrono::seconds(1));
-    RCLCPP_INFO(get_logger(), "%.1f seconds left...", hw_start_sec_ - i);
-  }
-  // END: This part here is for exemplary purposes - Please do not copy to your production code
 
   // reset values always when configuring hardware
   for (const auto & [name, descr] : joint_state_interfaces_)
@@ -98,19 +88,12 @@ hardware_interface::CallbackReturn RRBotSystemPositionOnlyHardware::on_configure
   return hardware_interface::CallbackReturn::SUCCESS;
 }
 
-hardware_interface::CallbackReturn RRBotSystemPositionOnlyHardware::on_activate(
+
+
+// TODO: Implement the on_activate function
+hardware_interface::CallbackReturn SO101Hardware::on_activate(
   const rclcpp_lifecycle::State & /*previous_state*/)
 {
-  // BEGIN: This part here is for exemplary purposes - Please do not copy to your production code
-  RCLCPP_INFO(get_logger(), "Activating ...please wait...");
-
-  for (int i = 0; i < hw_start_sec_; i++)
-  {
-    rclcpp::sleep_for(std::chrono::seconds(1));
-    RCLCPP_INFO(get_logger(), "%.1f seconds left...", hw_start_sec_ - i);
-  }
-  // END: This part here is for exemplary purposes - Please do not copy to your production code
-
   // command and state should be equal when starting
   for (const auto & [name, descr] : joint_state_interfaces_)
   {
@@ -122,46 +105,33 @@ hardware_interface::CallbackReturn RRBotSystemPositionOnlyHardware::on_activate(
   return hardware_interface::CallbackReturn::SUCCESS;
 }
 
-hardware_interface::CallbackReturn RRBotSystemPositionOnlyHardware::on_deactivate(
+
+
+// TODO: Implement the on_deactivate function
+hardware_interface::CallbackReturn SO101Hardware::on_deactivate(
   const rclcpp_lifecycle::State & /*previous_state*/)
 {
-  // BEGIN: This part here is for exemplary purposes - Please do not copy to your production code
-  RCLCPP_INFO(get_logger(), "Deactivating ...please wait...");
-
-  for (int i = 0; i < hw_stop_sec_; i++)
-  {
-    rclcpp::sleep_for(std::chrono::seconds(1));
-    RCLCPP_INFO(get_logger(), "%.1f seconds left...", hw_stop_sec_ - i);
-  }
-
-  RCLCPP_INFO(get_logger(), "Successfully deactivated!");
-  // END: This part here is for exemplary purposes - Please do not copy to your production code
 
   return hardware_interface::CallbackReturn::SUCCESS;
 }
 
-hardware_interface::return_type RRBotSystemPositionOnlyHardware::read(
+
+
+// TODO: Implement the read function
+hardware_interface::return_type SO101Hardware::read(
   const rclcpp::Time & /*time*/, const rclcpp::Duration & /*period*/)
 {
-  // BEGIN: This part here is for exemplary purposes - Please do not copy to your production code
-  std::stringstream ss;
-  ss << "Reading states:";
-
-  for (const auto & [name, descr] : joint_state_interfaces_)
-  {
-    // Simulate RRBot's movement
-    auto new_value = get_state(name) + (get_command(name) - get_state(name)) / hw_slowdown_;
-    set_state(name, new_value);
-    ss << std::fixed << std::setprecision(2) << std::endl
-       << "\t" << get_state(name) << " for joint '" << name << "'";
-  }
-  RCLCPP_INFO_THROTTLE(get_logger(), *get_clock(), 500, "%s", ss.str().c_str());
-  // END: This part here is for exemplary purposes - Please do not copy to your production code
+		for (const auto & [name, descr] : joint_state_interfaces_) {
+      set_state(name, get_command(name));
+    }
 
   return hardware_interface::return_type::OK;
 }
 
-hardware_interface::return_type RRBotSystemPositionOnlyHardware::write(
+
+
+// TODO: Implement the write function
+hardware_interface::return_type SO101Hardware::write(
   const rclcpp::Time & /*time*/, const rclcpp::Duration & /*period*/)
 {
   // BEGIN: This part here is for exemplary purposes - Please do not copy to your production code
@@ -179,10 +149,10 @@ hardware_interface::return_type RRBotSystemPositionOnlyHardware::write(
 
   return hardware_interface::return_type::OK;
 }
+}  // namespace so101_hardware
 
-}  // namespace ros2_control_demo_example_1
 
 #include "pluginlib/class_list_macros.hpp"
 
 PLUGINLIB_EXPORT_CLASS(
-  ros2_control_demo_example_1::RRBotSystemPositionOnlyHardware, hardware_interface::SystemInterface)
+  so101_hardware::SO101Hardware, hardware_interface::SystemInterface)

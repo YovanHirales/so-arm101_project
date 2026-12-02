@@ -13,6 +13,11 @@
 #include "rclcpp_lifecycle/node_interfaces/lifecycle_node_interface.hpp"
 #include "rclcpp_lifecycle/state.hpp"
 
+// SDK includes
+#include <iostream>
+#include <cstdint>
+#include <scservo/SCServo.h>
+
 namespace so101_hardware
 {
 class SO101Hardware : public hardware_interface::SystemInterface
@@ -37,6 +42,17 @@ public:
 
   hardware_interface::return_type write(
     const rclcpp::Time & time, const rclcpp::Duration & period) override;
+
+// Private variables
+private:
+  SMS_STS sm_st;
+  uint8_t ID[6];
+  uint8_t rxPacket[4];
+  int16_t Position;
+  int16_t Speed;
+
+  int Baudrate = 1000000;
+  const char* DeviceName = "/dev/ttyACM0";
 };
 
 }  // namespace so101_hardware

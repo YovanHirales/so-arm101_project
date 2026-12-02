@@ -15,3 +15,5 @@ __pycache__/
 .DS_Store
 
 CLAUDE.md
+# clangd build database (symlink into build/)
+compile_commands.json

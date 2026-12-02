@@ -5,9 +5,9 @@
             <xacro:if value="${mode == 'mock'}">
                 <plugin>mock_components/GenericSystem</plugin>
             </xacro:if>
-            <!-- <xacro:if value="${mode == 'real'}">
-                <plugin> </plugin>
-            </xacro:if> -->
+            <xacro:if value="${mode == 'real'}">
+                <plugin>so101_hardware/SO101Hardware</plugin>
+            </xacro:if>
         </hardware>
         <joint name="shoulder_pan">
             <command_interface name='position' />
