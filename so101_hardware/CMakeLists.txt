@@ -19,8 +19,8 @@ find_package(rclcpp_lifecycle REQUIRED)
 # ---------------------------------------------------------------------------
 # The ros2_control plugin: a SHARED library (.so) that ros2_control_node loads at runtime
 # ---------------------------------------------------------------------------
-add_library(so101_hardware SHARED src/hardware.cpp)
-target_compile_features(so101_hardware PUBLIC cxx_std_17)
+add_library(so101_hardware SHARED src/hardware.cpp src/conversions.cpp)
+target_compile_features(so101_hardware PUBLIC cxx_std_20)
 
 # Where to find "so101_hardware/hardware.hpp": the source folder while building,
 # the installed folder afterwards.

@@ -37,6 +37,9 @@ public:
   hardware_interface::CallbackReturn on_deactivate(
     const rclcpp_lifecycle::State & previous_state) override;
 
+  hardware_interface::CallbackReturn on_cleanup(
+    const rclcpp_lifecycle::State & previous_state) override;
+
   hardware_interface::return_type read(
     const rclcpp::Time & time, const rclcpp::Duration & period) override;
 
@@ -46,10 +49,10 @@ public:
 // Private variables
 private:
   SMS_STS sm_st;
-  uint8_t ID[6];
-  uint8_t rxPacket[4];
-  int16_t Position;
-  int16_t Speed;
+  std::vector<uint8_t> ids_;
+  uint8_t rx_packet_[4];
+  int16_t position_;
+  int16_t speed_;
 
   int Baudrate = 1000000;
   const char* DeviceName = "/dev/ttyACM0";

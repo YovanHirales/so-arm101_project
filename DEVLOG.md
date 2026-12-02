@@ -50,3 +50,18 @@ For step 4 of the milestone, the goal is the write the hardware plugin to replac
 Problems
 
 1. The main issue i ran into invloved the torque and returning to safe postion when exiting the program. The first problem was that the torque was enabled after exiting the program, not allowing me to manually move the robot back to any position. Then I learned how to disable torque using a simple method included in the sdk and added it to the eend of the program. The next issue was that after exiting, the robot was in the center position, and when the torque was turned off, it would just drop in place because it was extended out. To solve this I needed to move the robot back to safe postion. I recorded the servo positions while it was in a safe postion to get my baseline of safe position. Then before disabling the torque, I added a write to robot to move to safe position. The problem with this was that the write function would send the packet to the servos and return before the robot finished moving. As a result, the robot would just start to move to its safe position and then would drop from torque being disabled and the program exiting. To solve this last problem I used an included method to read whether each servo was still moving. I then added a loop to continue running until each servo finished moving.
+
+12/1/26
+
+The plugin's read() works: RViz follows the real arm when I move it by hand, through my C++ hardware interface and ros2_control (mode:=real).
+
+TODO: write these up
+- Getting the empty plugin to load: CMake add_library(SHARED), the pluginlib XML, the xacro mode:=real plugin line, and the SCServo.hpp vs .h include typo.
+- ID[] = {...} works for a local array but not as a class member; switched to std::vector, which can be assigned in on_init.
+- Integer division bug in ticks_to_radians: int / int in C++ drops the decimal, so every joint read 0 rad (Python's / doesn't do this).
+- radians_to_ticks used the inverted factor (2π/4096 instead of 4096/2π).
+- std::numbers::pi needs C++20; decided to switch the package from C++17 to C++20.
+- read() set every joint to the last servo's (gripper's) position, because the set_state loop ran after the servo loop. Fixed by setting each joint's state inside the loop, mapping servo i to info_.joints[i].
+- Lifecycle: on_init (config only), on_configure (open port), on_activate (torque on), on_deactivate (torque off), on_cleanup (close port), and why each step goes where it does.
+- Intermittent segfault on launch: the stack trace pointed to SCS::syncReadBegin() in on_configure. The SDK's constructors never initialize syncReadRxBuff, and syncReadBegin() delete[]s it, so it freed a garbage pointer. My test programs never crashed because there sm_st was a global (zero-initialized), while in the plugin it's a class member (leftover memory), which is also why it only crashed sometimes. Fixed by setting syncReadRxBuff = nullptr and syncReadRxBuffMax = 0 at the top of on_init. (Report it upstream to SCServo_Linux.)
+- Launch hung on Ctrl+C and had to be force-killed: the on_deactivate wait loop had no timeout, so ReadMove returning -1 kept it looping forever.
