@@ -48,14 +48,27 @@ public:
 
 // Private variables
 private:
+  // SMS/STS object
   SMS_STS sm_st;
+  
+  // Configuration:
+  // Servo IDs, baudrate, and device name for the serial port
   std::vector<uint8_t> ids_;
   uint8_t rx_packet_[4];
+  int Baudrate = 1000000;
+  const char* DeviceName = "/dev/ttyACM0";
+  
+  // Read variables:
+  // Current position and speed for each joint
   int16_t position_;
   int16_t speed_;
 
-  int Baudrate = 1000000;
-  const char* DeviceName = "/dev/ttyACM0";
+  // Write variables:
+  // Goal position, speed, and acceleration for each joint
+  std::vector<s16> goal_position_ticks_;
+  std::vector<u16> goal_speeds_;
+  std::vector<u8> goal_accs_;
+
 };
 
 }  // namespace so101_hardware

@@ -16,22 +16,21 @@
 
 namespace so101_hardware
 {
-
-
-  // ON_INIT FUNCTION
-  // Checks if the hardware is configured correctly. 
-  // Checks if the joint has the correct number of command and state interfaces.
-  // Initializes the servo ids
+  // ON INIT CALLBACK FUNCTION
   hardware_interface::CallbackReturn SO101Hardware::on_init(
-  const hardware_interface::HardwareComponentInterfaceParams & params)
-{
-  // Init servo ids
+  const hardware_interface::HardwareComponentInterfaceParams & params) {
+  // Init servo ids, current position, current speed
   ids_ = {1, 2, 3, 4, 5, 6};
   position_ = 0;
   speed_ = 0;
 
+  // Init goal speeds for each servo, and acceleration per servo
+  goal_position_ticks_.resize(ids_.size());
+  goal_speeds_ = {2000, 2000, 2000, 2000, 2000, 2000};
+  goal_accs_ = {0, 0, 0, 0, 0, 0};
+
   sm_st.syncReadRxBuff = nullptr;
-  sm_st.syncReadRxBuffMax = sizeof(rx_packet_);
+  sm_st.syncReadRxBuffMax = 0;
   
   if (
     hardware_interface::SystemInterface::on_init(params) !=
@@ -84,11 +83,9 @@ namespace so101_hardware
 
 
 
-// TODO: Implement the on_configure function
+// ON CONFIGURE CALLBACK FUNCTION
 hardware_interface::CallbackReturn SO101Hardware::on_configure(
-  const rclcpp_lifecycle::State & /*previous_state*/)
-{
-
+  const rclcpp_lifecycle::State & /*previous_state*/) {
   // Initialize the servo communication
   if(!sm_st.begin(Baudrate, DeviceName)){
     RCLCPP_ERROR(get_logger(), "Failed to init sms/sts motor!");
@@ -97,15 +94,6 @@ hardware_interface::CallbackReturn SO101Hardware::on_configure(
   // Initialize the sync read buffers for the expected data size
 	sm_st.syncReadBegin(ids_.size(), sizeof(rx_packet_));
 
-  // reset values always when configuring hardware
-  for (const auto & [name, descr] : joint_state_interfaces_)
-  {
-    set_state(name, 0.0);
-  }
-  for (const auto & [name, descr] : joint_command_interfaces_)
-  {
-    set_command(name, 0.0);
-  }
   RCLCPP_INFO(get_logger(), "Successfully configured!");
 
   return hardware_interface::CallbackReturn::SUCCESS;
@@ -114,12 +102,20 @@ hardware_interface::CallbackReturn SO101Hardware::on_configure(
 
 
 
-
-// TODO: Implement the on_activate function
+// ON ACTIVATE CALLBACK FUNCTION
 hardware_interface::CallbackReturn SO101Hardware::on_activate(
-  const rclcpp_lifecycle::State & /*previous_state*/)
-{
-  // command and state should be equal when starting
+  const rclcpp_lifecycle::State & /*previous_state*/) {
+  
+    // NOTE: Torque is automatically enabled when the servo 
+    // receives a command.
+  
+    // 1. Fill the STATE boxes with the real servo positions
+  if (read(rclcpp::Time(0), rclcpp::Duration(0, 0)) != hardware_interface::return_type::OK) {
+    RCLCPP_ERROR(get_logger(), "Could not read servo positions before activating");
+    return hardware_interface::CallbackReturn::ERROR;
+  }
+  
+    // command and state should be equal when starting
   for (const auto & [name, descr] : joint_state_interfaces_) {
     set_command(name, get_state(name));
   }
@@ -132,8 +128,8 @@ hardware_interface::CallbackReturn SO101Hardware::on_activate(
 
 
 
-
-// TODO: Implement the on_deactivate function
+// ON DEACTIVATE CALLBACK FUNCTION
+// TODO: Implement the wait until all servos are stopped
 hardware_interface::CallbackReturn SO101Hardware::on_deactivate(
   const rclcpp_lifecycle::State & /*previous_state*/) {
   // // Wait until all servos are stopped
@@ -158,7 +154,7 @@ hardware_interface::CallbackReturn SO101Hardware::on_deactivate(
 
 
 
-// TODO: Implement the on_cleanup function
+// ON CLEANUP CALLBACK FUNCTION
 hardware_interface::CallbackReturn SO101Hardware::on_cleanup(
   const rclcpp_lifecycle::State & /*previous_state*/) {
   // End the sync read and close the port
@@ -171,7 +167,7 @@ hardware_interface::CallbackReturn SO101Hardware::on_cleanup(
 
 
 
-// TODO: Implement the read function
+// READ CALLBACK FUNCTION
 hardware_interface::return_type SO101Hardware::read(
   const rclcpp::Time & /*time*/, const rclcpp::Duration & /*period*/) {
 	// Send a synchronous read command to all servos
@@ -181,7 +177,7 @@ hardware_interface::return_type SO101Hardware::read(
       //Receive ID[i] synchronous read return packet
       if(!sm_st.syncReadPacketRx(ids_[i], rx_packet_)){
         RCLCPP_ERROR(get_logger(), "ID:%d sync read error!", ids_[i]);
-        continue;//Reception decoding failed
+        return hardware_interface::return_type::ERROR;//Reception decoding failed
       }
       position_ = sm_st.syncReadRxPacketToWrod(15); //Decode two bytes, bit15 is direction bit, parameter=0 means no direction bit
       speed_ = sm_st.syncReadRxPacketToWrod(15);  //Decode two bytes, bit15 is direction bit, parameter=0 means no direction bit
@@ -198,8 +194,11 @@ hardware_interface::return_type SO101Hardware::read(
 
 // TODO: Implement the write function
 hardware_interface::return_type SO101Hardware::write(
-  const rclcpp::Time & /*time*/, const rclcpp::Duration & /*period*/)
-{
+  const rclcpp::Time & /*time*/, const rclcpp::Duration & /*period*/) {
+  for (uint8_t i = 0; i < ids_.size(); i++) {
+    goal_position_ticks_[i] = radians_to_ticks(get_command(info_.joints[i].name + "/position"));
+  }
+  sm_st.SyncWritePosEx(ids_.data(), ids_.size(), goal_position_ticks_.data(), goal_speeds_.data(), goal_accs_.data());
   return hardware_interface::return_type::OK;
 }
 }  // namespace so101_hardware
