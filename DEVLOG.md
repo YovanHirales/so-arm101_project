@@ -65,3 +65,15 @@ TODO: write these up
 - Lifecycle: on_init (config only), on_configure (open port), on_activate (torque on), on_deactivate (torque off), on_cleanup (close port), and why each step goes where it does.
 - Intermittent segfault on launch: the stack trace pointed to SCS::syncReadBegin() in on_configure. The SDK's constructors never initialize syncReadRxBuff, and syncReadBegin() delete[]s it, so it freed a garbage pointer. My test programs never crashed because there sm_st was a global (zero-initialized), while in the plugin it's a class member (leftover memory), which is also why it only crashed sometimes. Fixed by setting syncReadRxBuff = nullptr and syncReadRxBuffMax = 0 at the top of on_init. (Report it upstream to SCServo_Linux.)
 - Launch hung on Ctrl+C and had to be force-killed: the on_deactivate wait loop had no timeout, so ReadMove returning -1 kept it looping forever.
+
+12/3/26
+
+write() works: trajectory commands from ros2_control move the real arm smoothly through my plugin (tested 12/1).
+
+TODO: write these up
+- Arm jumped to center on startup: on_configure set every state to 0, then on_activate copied state into command, so the first write() sent every joint to 0 rad. configure and activate run back to back at startup, so no read() happens in between. Fixed by deleting the zeroing loops and calling read() at the start of on_activate, so command = the real position.
+- read() returned OK even when a servo failed (it used continue), so on_activate's safety check could copy a stale value. Changed it to return ERROR, so activation stops before anything moves.
+- Why read before activating goes in on_activate, not on_configure: configure doesn't rerun when the arm is deactivated and reactivated, so a position read there could be stale.
+- Jittery, slow motion: the trajectory controller sends a new goal every 10 ms, and each goal restarted the servo's acceleration ramp (ACC 50). Fixed with ACC 0 and a speed ceiling of 2000, letting the trajectory controller do the smoothing.
+- Writing a goal position turns servo torque on automatically, so there's no explicit torque-on in on_activate (noted in a comment).
+- A vector that's never sized (goal_position_ticks_) can't be indexed: writing [i] into an empty vector writes into memory it doesn't own. Sized it once in on_init.

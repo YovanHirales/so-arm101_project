@@ -75,6 +75,10 @@ if(BUILD_TESTING)
   # a copyright and license is added to all source files
   set(ament_cmake_cpplint_FOUND TRUE)
   ament_lint_auto_find_test_dependencies()
+  find_package(ament_cmake_gtest REQUIRED)
+  ament_add_gtest(test_conversions test/conversion_tests.cpp src/conversions.cpp)
+  target_include_directories(test_conversions PRIVATE include)
+  target_compile_features(test_conversions PRIVATE cxx_std_20)
 endif()
 
 ament_package()

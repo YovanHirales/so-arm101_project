@@ -132,18 +132,6 @@ hardware_interface::CallbackReturn SO101Hardware::on_activate(
 // TODO: Implement the wait until all servos are stopped
 hardware_interface::CallbackReturn SO101Hardware::on_deactivate(
   const rclcpp_lifecycle::State & /*previous_state*/) {
-  // // Wait until all servos are stopped
-	// bool all_stopped = false;
-	// while (!all_stopped){
-	// 	all_stopped = true;
-	// 	for (uint8_t i = 0; i < ids_.size(); i++){
-	// 		if (sm_st.ReadMove(ids_[i]) != 0){
-	// 			all_stopped = false;
-	// 		}
-	// 	}
-	// 	usleep(10 * 1000);
-	// }
-	
 	// Disable the torque
 	for(uint8_t i = 0; i < ids_.size(); i++){
 		sm_st.EnableTorque(ids_[i], 0);
