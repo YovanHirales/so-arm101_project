@@ -38,7 +38,7 @@ noted as measured with the mirror node.
 |---|---|---|---|---|---|---|
 | shoulder_pan | 1 | +1 | 0 (not yet checked) | −1.980 … +2.143 | −1.920 … +1.920 | URDF inside real range, kept. Lopsided range: verify stops with mirror node |
 | shoulder_lift | 2 | +1 | 0 (not yet checked) | −1.792 … +1.807 | −1.745 … +1.745 | URDF inside real range, kept |
-| elbow_flex | 3 | +1 | 0 (pending zero-pose check) | **−1.78 … +1.577 (measured)** | −1.69 … **+1.50** | Upper limit tightened from 1.69 |
+| elbow_flex | 3 | +1 | 0 (pending zero-pose check) | **−1.78 … +1.577 (measured)** | −1.69 … **+1.55** | Upper limit tightened from 1.69 |
 | wrist_flex | 4 | +1 | 0 (not yet checked) | −1.859 … +1.721 | −1.658 … +1.658 | URDF inside real range, kept. Lopsided range: verify stops with mirror node |
 | wrist_roll | 5 | +1 | 0 (not yet checked) | full rotation (0–4095 ticks, ±π) | −2.744 … +2.841 | No hard stop to compare, kept |
 | gripper | 6 | +1 | 0 (not yet checked) | −0.091 … +2.131 | **−0.05** … +1.745 | Lower limit tightened from −0.175 |
@@ -56,7 +56,7 @@ Rule used: if the URDF allows motion past a real hard stop, tighten it to a few 
 stop, so no controller or planner commands a servo into a stop (it stalls at high current and heats
 up). If the URDF is more conservative than the real arm, leave it.
 
-### elbow_flex upper: 1.69 → 1.50
+### elbow_flex upper: 1.69 → 1.50 → 1.55
 
 - The calibration range suggested the real elbow stopped around +1.563, short of the URDF's 1.69,
   with the whole range shifted about 7° negative.
@@ -65,8 +65,12 @@ up). If the URDF is more conservative than the real arm, leave it.
   −1.78, matching calibration. The short end is the folded direction, not extension.
 - Measured folded stop: **+1.577**. The URDF let the elbow fold about 6° past it, which is the
   self-collision seen in RViz near +1.69 during issue #1.
-- New limit 1.50 leaves about 4.4° of margin. The 7° "shift" is the stops being asymmetric, not a
+- First limit 1.50 left about 4.4° of margin. The 7° "shift" is the stops being asymmetric, not a
   zero offset.
+- **Raised to 1.55 (Dec 3).** The arm's folded resting pose reads about **+1.537**, past 1.50. Once
+  `write()` clamped commands to the URDF limits, the elbow unfolded about 2° on every activation and
+  the clamp fired continuously while resting. 1.55 sits just above rest and still about 1.5° inside
+  the +1.577 stop.
 
 ### gripper lower: −0.175 → −0.05
 

@@ -1,0 +1,9 @@
+<library path="so101_hardware">
+  <class name="so101_hardware/SO101Hardware"
+         type="so101_hardware::SO101Hardware"
+         base_class_type="hardware_interface::SystemInterface">
+    <description>
+      ros2_control hardware interface for the SO-101 arm (Feetech STS3215 servos over serial).
+    </description>
+  </class>
+</library>

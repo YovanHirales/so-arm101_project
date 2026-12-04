@@ -18,6 +18,7 @@
   <exec_depend>robot_state_publisher</exec_depend>
   <exec_depend>rviz2</exec_depend>
   <exec_depend>so101_description</exec_depend>
+  <exec_depend>so101_hardware</exec_depend>
   <exec_depend>xacro</exec_depend>
 
   <export>
