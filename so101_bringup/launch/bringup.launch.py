@@ -34,12 +34,19 @@ def generate_launch_description():
         choices=['mock', 'real'],
         description='Hardware to use: mock (fake, echoes commands) or real (the arm)',
     )
+    port_arg = DeclareLaunchArgument(
+        'port',
+        default_value='/dev/ttyACM0',
+        description='Serial port of the servo bus (used only when mode:=real)',
+    )
 
-    # Runs: xacro <model> mode:=<mode>
+    # Runs: xacro <model> mode:=<mode> port:=<port>
     # The list items are joined into one command, so the spaces inside the strings matter.
-    # mode picks the <plugin> inside the <ros2_control> block (see so101.ros2_control.xacro).
+    # mode picks the <plugin> inside the <ros2_control> block (see so101.ros2_control.xacro);
+    # port fills its <param name="port">, which the C++ plugin reads in on_init.
     robot_description = ParameterValue(
-        Command(['xacro ', LaunchConfiguration('model'), ' mode:=', LaunchConfiguration('mode')]),
+        Command(['xacro ', LaunchConfiguration('model'), ' mode:=', LaunchConfiguration('mode'),
+                 ' port:=', LaunchConfiguration('port')]),
         value_type=str,
     )
 
@@ -87,6 +94,7 @@ def generate_launch_description():
         model_arg,
         rviz_config_arg,
         mode_arg,
+        port_arg,
         robot_state_publisher,
         controller_manager,
         joint_state_broadcaster_spawner,

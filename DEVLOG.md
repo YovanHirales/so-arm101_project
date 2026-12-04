@@ -77,3 +77,16 @@ TODO: write these up
 - Jittery, slow motion: the trajectory controller sends a new goal every 10 ms, and each goal restarted the servo's acceleration ramp (ACC 50). Fixed with ACC 0 and a speed ceiling of 2000, letting the trajectory controller do the smoothing.
 - Writing a goal position turns servo torque on automatically, so there's no explicit torque-on in on_activate (noted in a comment).
 - A vector that's never sized (goal_position_ticks_) can't be indexed: writing [i] into an empty vector writes into memory it doesn't own. Sized it once in on_init.
+
+12/3/26 (later)
+
+Finished issue 4: wrote my first C++ gtest, added joint limit clamping in write(), and moved the port and baudrate into the xacro.
+
+TODO: write these up
+- First gtest: 5 tests for ticks_to_radians / radians_to_ticks. The test target is separate from the plugin, so it needed its own cxx_std_20 (std::numbers wasn't declared). One test failed because of the test itself: EXPECT_NEAR's tolerance was negative.
+- colcon test output is mostly linters; running the test binary directly is much easier to read.
+- Clamping: the limits live in info_.limits (a map from joint name to JointLimits), not inside info_.joints. Bugs on the way: storing radians in an s16, and clamping a value and then converting the unclamped one.
+- A test command with 0.0 for every other joint swung the arm into the table. The arm rests folded, not centered; build test commands from the current /joint_states.
+- "Nothing happened" debugging: the command was probably lost (ros2 topic pub --once can send before it connects; -w 1 waits). The launch log showed "Enforcing command limits is disabled", so my clamp is the only guard. A broken throttled log line segfaulted (it kept a reference to a temporary clock), but the stack trace proved the clamp branch was running.
+- The resting elbow (~1.537) was past its 1.50 limit, so the clamp unfolded it every startup. Raised the limit to 1.55 (still inside the 1.577 stop).
+- Port and baudrate come from <param> tags in the ros2_control xacro. info_ is empty until the base on_init runs, so read params after it. Stored the port as a std::string instead of a const char* pointing into someone else's string.
