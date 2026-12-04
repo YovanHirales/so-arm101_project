@@ -407,9 +407,9 @@ https://cad.onshape.com/documents/7715cc284bb430fe6dab4ffd/w/4fd0791b683777b02f8
     <parent link="upper_arm_link" />
     <child link="lower_arm_link" />
     <axis xyz="0 0 1" />
-    <!-- 1.577 is the actual upper limit, but the original urdf upper limit was 1.69. Modifying to
-    1.5 to give room. -->
-    <limit effort="10" velocity="10" lower="-1.69" upper="1.50" />
+    <!-- 1.577 is the measured folded hard stop (the original urdf upper limit was 1.69).
+    1.55 sits just above the resting pose (~1.537) and about 1.5 deg inside the stop. -->
+    <limit effort="10" velocity="10" lower="-1.69" upper="1.55" />
   </joint>
 
   <transmission name="elbow_flex_trans">

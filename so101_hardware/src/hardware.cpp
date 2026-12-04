@@ -120,6 +120,12 @@ hardware_interface::CallbackReturn SO101Hardware::on_activate(
     set_command(name, get_state(name));
   }
 
+  for (const auto & joint : info_.joints) {
+  const auto & lim = info_.limits.at(joint.name);
+  RCLCPP_INFO(rclcpp::get_logger("SO101Hardware"), "%s: has_limits=%d min=%f max=%f",
+    joint.name.c_str(), lim.has_position_limits, lim.min_position, lim.max_position);
+}
+
   RCLCPP_INFO(get_logger(), "Successfully activated!");
 
   return hardware_interface::CallbackReturn::SUCCESS;
@@ -180,12 +186,24 @@ hardware_interface::return_type SO101Hardware::read(
 
 
 
-// TODO: Implement the write function
+// WRITE CALLBACK FUNCTION
 hardware_interface::return_type SO101Hardware::write(
   const rclcpp::Time & /*time*/, const rclcpp::Duration & /*period*/) {
-  for (uint8_t i = 0; i < ids_.size(); i++) {
-    goal_position_ticks_[i] = radians_to_ticks(get_command(info_.joints[i].name + "/position"));
+    for (uint8_t i = 0; i < ids_.size(); i++) {
+    double position_radians = get_command(info_.joints[i].name + "/position");
+    
+    // Clamp the position to the limits
+    if (position_radians > info_.limits.at(info_.joints[i].name).max_position) {
+      position_radians = info_.limits.at(info_.joints[i].name).max_position;
+    }
+    if (position_radians < info_.limits.at(info_.joints[i].name).min_position) {
+      position_radians = info_.limits.at(info_.joints[i].name).min_position;
+    }
+
+    // Convert the command to ticks
+    goal_position_ticks_[i] = radians_to_ticks(position_radians);
   }
+  // Send the command to the servos
   sm_st.SyncWritePosEx(ids_.data(), ids_.size(), goal_position_ticks_.data(), goal_speeds_.data(), goal_accs_.data());
   return hardware_interface::return_type::OK;
 }
