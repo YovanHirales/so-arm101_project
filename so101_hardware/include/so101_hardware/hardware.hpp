@@ -55,8 +55,8 @@ private:
   // Servo IDs, baudrate, and device name for the serial port
   std::vector<uint8_t> ids_;
   uint8_t rx_packet_[4];
-  int Baudrate = 1000000;
-  const char* DeviceName = "/dev/ttyACM0";
+  int Baudrate;
+  std::string DeviceName;
   
   // Read variables:
   // Current position and speed for each joint

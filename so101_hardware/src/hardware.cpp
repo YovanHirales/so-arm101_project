@@ -39,6 +39,9 @@ namespace so101_hardware
     return hardware_interface::CallbackReturn::ERROR;
   }
 
+  Baudrate = std::stoi(info_.hardware_parameters.at("baudrate"));
+  DeviceName = info_.hardware_parameters.at("port");
+
   for (const hardware_interface::ComponentInfo & joint : info_.joints)
   {
     // SO101Hardware has exactly one state and command interface on each joint
@@ -87,7 +90,7 @@ namespace so101_hardware
 hardware_interface::CallbackReturn SO101Hardware::on_configure(
   const rclcpp_lifecycle::State & /*previous_state*/) {
   // Initialize the servo communication
-  if(!sm_st.begin(Baudrate, DeviceName)){
+  if(!sm_st.begin(Baudrate, DeviceName.c_str())){
     RCLCPP_ERROR(get_logger(), "Failed to init sms/sts motor!");
     return hardware_interface::CallbackReturn::ERROR;
   }
