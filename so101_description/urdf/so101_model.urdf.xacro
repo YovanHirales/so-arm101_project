@@ -465,6 +465,9 @@ https://cad.onshape.com/documents/7715cc284bb430fe6dab4ffd/w/4fd0791b683777b02f8
 
   <xacro:arg name="mode" default="mock" />
   <xacro:property name="mode" value="$(arg mode)" />
+  <!-- Serial port of the servo bus, used only when mode is real -->
+  <xacro:arg name="port" default="/dev/ttyACM0" />
+  <xacro:property name="port" value="$(arg port)" />
   <xacro:include filename="$(find so101_description)/urdf/so101.ros2_control.xacro" />
 
 </robot>

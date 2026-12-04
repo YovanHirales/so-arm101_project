@@ -75,10 +75,13 @@ The arm in RViz should move to the new pose over 3 seconds.
    ```bash
    sudo usermod -aG dialout $USER
    ```
-2. The serial port is `/dev/ttyACM0` by default, set in `so101_description/urdf/so101.ros2_control.xacro` (`<param name="port">`).
-3. Launch with the real hardware:
+2. Find the arm's serial port (usually `/dev/ttyACM0`):
    ```bash
-   ros2 launch so101_bringup bringup.launch.py mode:=real
+   ls /dev/ttyACM*
+   ```
+3. Launch with the real hardware, passing your port (it defaults to `/dev/ttyACM0`):
+   ```bash
+   ros2 launch so101_bringup bringup.launch.py mode:=real port:=/dev/ttyACM0
    ```
    On startup the driver reads the arm's current pose and holds it, so the arm doesn't jump.
 
