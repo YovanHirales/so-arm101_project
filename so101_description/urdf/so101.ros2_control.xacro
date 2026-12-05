@@ -8,6 +8,9 @@
             <xacro:if value="${mode == 'real'}">
                 <plugin>so101_hardware/SO101Hardware</plugin>
             </xacro:if>
+            <xacro:if value="${mode == 'sim'}">
+                <plugin>gz_ros2_control/GazeboSimSystem</plugin>
+            </xacro:if>
             <param name="port">${port}</param>
             <param name="baudrate">1000000</param>
         </hardware>

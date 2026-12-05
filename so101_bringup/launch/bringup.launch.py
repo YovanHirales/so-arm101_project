@@ -6,11 +6,13 @@ Usage:
 """
 
 from launch import LaunchDescription
-from launch.actions import DeclareLaunchArgument
+from launch.actions import DeclareLaunchArgument, AppendEnvironmentVariable
 from launch.substitutions import Command, LaunchConfiguration, PathJoinSubstitution
 from launch_ros.actions import Node
 from launch_ros.parameter_descriptions import ParameterValue
 from launch_ros.substitutions import FindPackageShare
+from launch.actions import IncludeLaunchDescription
+from launch.launch_description_sources import PythonLaunchDescriptionSource
 
 
 def generate_launch_description():
@@ -31,8 +33,8 @@ def generate_launch_description():
     mode_arg = DeclareLaunchArgument(
         'mode',
         default_value='mock',
-        choices=['mock', 'real'],
-        description='Hardware to use: mock (fake, echoes commands) or real (the arm)',
+        choices=['mock', 'real', 'sim'],
+        description='Hardware to use: mock (fake, echoes commands) or real (the arm) or sim (the arm in the simulation)',
     )
     port_arg = DeclareLaunchArgument(
         'port',
@@ -90,14 +92,35 @@ def generate_launch_description():
         output='screen',
     )
 
+    gz_resource_path = AppendEnvironmentVariable(
+        'GZ_SIM_RESOURCE_PATH',
+        PathJoinSubstitution([description_share, '..'])
+    )
+
+    gazebo_launch = IncludeLaunchDescription(
+        PythonLaunchDescriptionSource(
+            PathJoinSubstitution([FindPackageShare('ros_gz_sim'), 'launch', 'gz_sim.launch.py']),
+        )
+    )
+
+    robot_spawn_node = Node(
+        package='ros_gz_sim',
+        executable='create',
+        arguments=['-topic', 'robot_description', '-name', 'so101'],
+        output='screen'
+    )
+
     return LaunchDescription([
         model_arg,
         rviz_config_arg,
         mode_arg,
         port_arg,
-        robot_state_publisher,
-        controller_manager,
-        joint_state_broadcaster_spawner,
-        joint_trajectory_controller_spawner,
+        robot_state_publisher, #publishes the robot_description to the /robot_description topic
+        controller_manager, #ros2_control engine
+        joint_state_broadcaster_spawner, #joint state broadcaster (publishes the joint states)
+        joint_trajectory_controller_spawner, #joint trajectory controller (moves the arm)
         rviz,
+        gz_resource_path,
+        gazebo_launch,
+        robot_spawn_node,
     ])
