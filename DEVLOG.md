@@ -90,3 +90,15 @@ TODO: write these up
 - "Nothing happened" debugging: the command was probably lost (ros2 topic pub --once can send before it connects; -w 1 waits). The launch log showed "Enforcing command limits is disabled", so my clamp is the only guard. A broken throttled log line segfaulted (it kept a reference to a temporary clock), but the stack trace proved the clamp branch was running.
 - The resting elbow (~1.537) was past its 1.50 limit, so the clamp unfolded it every startup. Raised the limit to 1.55 (still inside the 1.577 stop).
 - Port and baudrate come from <param> tags in the ros2_control xacro. info_ is empty until the base on_init runs, so read params after it. Stored the port as a std::string instead of a const char* pointing into someone else's string.
+
+12/22/26
+
+Milestone 2 (Gazebo twin) sim side done: `bringup.launch.py mode:=sim` starts Gazebo Harmonic, spawns the arm, and the same joint_trajectory_controller command moves it. Mock and real modes are unchanged. (Wired up with Claude's help so I can spend time on job-relevant work.)
+
+TODO: write these up
+- gazebo_ros is Gazebo Classic; Jazzy uses Gazebo Harmonic through ros_gz_sim (gz_sim.launch.py to start it, the create node to spawn from /robot_description).
+- Meshes weren't found: Gazebo turns package:// into model:// and searches GZ_SIM_RESOURCE_PATH, so the launch file appends the parent of so101_description's share folder.
+- In sim, gz_ros2_control/GazeboSimSystem replaces my C++ plugin, and Gazebo runs its own controller manager (loaded by a <gazebo> plugin pointed at controllers.yaml), so ros2_control_node only starts outside sim.
+- The arm gets a fixed world -> base_link joint in sim only, so it can't tip over.
+- Sim time: Gazebo's clock is bridged to /clock with ros_gz_bridge, and robot_state_publisher and RViz use use_sim_time in sim.
+

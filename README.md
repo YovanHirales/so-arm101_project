@@ -6,7 +6,7 @@ Vision-guided manipulation on a LeRobot SO-101 arm, built on ROS 2 Jazzy with a 
 
 *A `joint_trajectory_controller` command driving the real arm through my C++ hardware interface.*
 
-> **Status:** Milestone 1 (hardware bring-up) is in progress. A ROS 2 trajectory command moves the real arm through my C++ driver, and RViz mirrors the arm when it's moved by hand.
+> **Status:** Milestone 1 (hardware bring-up) is done (`v0.1.0`): a ROS 2 trajectory command moves the real arm through my C++ driver, and RViz mirrors the arm when it's moved by hand. Milestone 2 adds a Gazebo twin: one launch flag (`mode:=mock|sim|real`) picks fake hardware, Gazebo, or the real arm, with the same controllers and commands.
 
 ## What's here
 
@@ -29,9 +29,9 @@ Feetech STS3215 servos over USB serial (sync read / sync write)
 
 | Package             | What it does                                                                                                                                                              |
 | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `so101_description` | URDF/xacro, meshes, RViz config, and a `<ros2_control>` block with a `mode` switch (mock or real)                                                                         |
+| `so101_description` | URDF/xacro, meshes, RViz config, and a `<ros2_control>` block with a `mode` switch (mock, sim, or real)                                                                         |
 | `so101_hardware`    | The C++ hardware interface: reads servo positions, writes goal positions, converts ticks ↔ radians, clamps commands to joint limits. Includes gtests for the conversions. |
-| `so101_bringup`     | `bringup.launch.py` and `controllers.yaml`: starts the controller manager, controllers, and RViz                                                                          |
+| `so101_bringup`     | `bringup.launch.py` and `controllers.yaml`: starts the controller manager (or Gazebo in sim), controllers, and RViz                                                                          |
 | `so101_tools`       | Python joint-state mirror node used during calibration                                                                                                                    |
 
 ## Quickstart
@@ -55,19 +55,24 @@ source install/setup.bash
 
 `--recurse-submodules` pulls in the Feetech servo SDK (`so101_hardware/third_party/SCServo_Linux`). If you already cloned without it, run `git submodule update --init`.
 
-### Run in simulation (no arm needed)
+### Run without the arm
+
+Two options, both driven by the same controllers and commands as the real arm:
 
 ```bash
-ros2 launch so101_bringup bringup.launch.py
+ros2 launch so101_bringup bringup.launch.py            # mock hardware: commands are echoed back, RViz only
+ros2 launch so101_bringup bringup.launch.py mode:=sim  # Gazebo Harmonic physics simulation + RViz
 ```
 
-This uses ros2_control's mock hardware. In a second terminal (sourced), send a trajectory:
+In sim, Gazebo's `gz_ros2_control` plugin runs the controller manager instead of `ros2_control_node`, and the arm is fixed to the world. Add `gz_args:="-r -s empty.sdf"` for a headless Gazebo, or `rviz:=false` to skip RViz.
+
+In a second terminal (sourced), send a trajectory:
 
 ```bash
 ros2 topic pub --once -w 1 /joint_trajectory_controller/joint_trajectory trajectory_msgs/msg/JointTrajectory "{joint_names: [shoulder_pan, shoulder_lift, elbow_flex, wrist_flex, wrist_roll, gripper], points: [{positions: [0.5, 0.0, 0.5, 0.5, 0.0, 0.5], time_from_start: {sec: 3}}]}"
 ```
 
-The arm in RViz should move to the new pose over 3 seconds.
+The arm (in RViz, and in Gazebo for `mode:=sim`) should move to the new pose over 3 seconds.
 
 ### Run on the real arm
 
