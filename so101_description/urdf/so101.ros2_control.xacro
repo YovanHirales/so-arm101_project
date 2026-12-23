@@ -8,6 +8,9 @@
             <xacro:if value="${mode == 'real'}">
                 <plugin>so101_hardware/SO101Hardware</plugin>
             </xacro:if>
+            <xacro:if value="${mode == 'sim'}">
+                <plugin>gz_ros2_control/GazeboSimSystem</plugin>
+            </xacro:if>
             <param name="port">${port}</param>
             <param name="baudrate">1000000</param>
         </hardware>
@@ -36,4 +39,19 @@
             <state_interface name='position' />
         </joint>
     </ros2_control>
+
+    <!-- Gazebo only: bolt the arm to the world so it can't tip over, and load the plugin that
+         runs the controller manager inside Gazebo with the same controllers.yaml as mock/real. -->
+    <xacro:if value="${mode == 'sim'}">
+        <link name="world" />
+        <joint name="world_to_base" type="fixed">
+            <parent link="world" />
+            <child link="base_link" />
+        </joint>
+        <gazebo>
+            <plugin filename="gz_ros2_control-system" name="gz_ros2_control::GazeboSimROS2ControlPlugin">
+                <parameters>$(find so101_bringup)/config/controllers.yaml</parameters>
+            </plugin>
+        </gazebo>
+    </xacro:if>
 </robot>
